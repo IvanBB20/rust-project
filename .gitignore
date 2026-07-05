@@ -1,0 +1,6 @@
+/target
+/data/uploads/*
+/data/processed/*
+/data/history.json
+!/data/uploads/.gitkeep
+!/data/processed/.gitkeep
