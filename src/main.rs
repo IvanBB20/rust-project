@@ -23,6 +23,7 @@ async fn main() -> anyhow::Result<()> {
         history,
         uploads_dir,
         processed_dir,
+        samples_dir: PathBuf::from("assets/samples"),
     };
 
     let app = server::build_router(state, PathBuf::from("web"));

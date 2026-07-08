@@ -38,6 +38,11 @@ impl History {
         })
     }
 
+    fn persist(&self, entries: &[HistoryEntry]) -> anyhow::Result<()> {
+        std::fs::write(&self.path, serde_json::to_string_pretty(entries)?)?;
+        Ok(())
+    }
+
     pub fn record(
         &self,
         operation: &str,
@@ -57,9 +62,36 @@ impl History {
             entries.push(entry.clone());
             entries.clone()
         };
-        std::fs::write(&self.path, serde_json::to_string_pretty(&snapshot)?)?;
+        self.persist(&snapshot)?;
 
         Ok(entry)
+    }
+
+    /// Removes the entry with `id`, returning it so the caller can clean up
+    /// the files it points at. Returns `None` if no such entry exists.
+    pub fn remove(&self, id: Uuid) -> anyhow::Result<Option<HistoryEntry>> {
+        let (removed, snapshot) = {
+            let mut entries = self.entries.lock().unwrap();
+            let removed = entries
+                .iter()
+                .position(|e| e.id == id)
+                .map(|i| entries.remove(i));
+            (removed, entries.clone())
+        };
+        if removed.is_some() {
+            self.persist(&snapshot)?;
+        }
+        Ok(removed)
+    }
+
+    /// Removes every entry, returning them for file cleanup.
+    pub fn clear(&self) -> anyhow::Result<Vec<HistoryEntry>> {
+        let removed = {
+            let mut entries = self.entries.lock().unwrap();
+            std::mem::take(&mut *entries)
+        };
+        self.persist(&[])?;
+        Ok(removed)
     }
 
     pub fn list(&self) -> Vec<HistoryEntry> {

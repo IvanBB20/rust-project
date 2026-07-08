@@ -6,6 +6,13 @@ pub mod histogram;
 use image::{DynamicImage, Rgb, RgbImage};
 use serde::Deserialize;
 
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FlipAxis {
+    Horizontal,
+    Vertical,
+}
+
 /// The set of image operations exposed to the frontend, together with
 /// whatever parameters each one needs. Deserialized straight from the
 /// request's JSON `params` field.
@@ -25,10 +32,41 @@ pub enum Operation {
     Brightness {
         delta: i32,
     },
+    Contrast {
+        amount: f32,
+    },
+    Saturation {
+        amount: f32,
+    },
+    HueRotate {
+        degrees: f32,
+    },
     Blur {
         sigma: f32,
     },
+    Sharpen {
+        amount: f32,
+    },
     Sepia,
+    Emboss,
+    Pixelate {
+        block_size: u32,
+    },
+    Vignette {
+        strength: f64,
+    },
+    Threshold {
+        level: u8,
+    },
+    Posterize {
+        levels: u8,
+    },
+    Rotate {
+        degrees: u16,
+    },
+    Flip {
+        axis: FlipAxis,
+    },
 }
 
 impl Operation {
@@ -40,8 +78,19 @@ impl Operation {
             Operation::Grayscale => "grayscale",
             Operation::Invert => "invert",
             Operation::Brightness { .. } => "brightness",
+            Operation::Contrast { .. } => "contrast",
+            Operation::Saturation { .. } => "saturation",
+            Operation::HueRotate { .. } => "hue_rotate",
             Operation::Blur { .. } => "blur",
+            Operation::Sharpen { .. } => "sharpen",
             Operation::Sepia => "sepia",
+            Operation::Emboss => "emboss",
+            Operation::Pixelate { .. } => "pixelate",
+            Operation::Vignette { .. } => "vignette",
+            Operation::Threshold { .. } => "threshold",
+            Operation::Posterize { .. } => "posterize",
+            Operation::Rotate { .. } => "rotate",
+            Operation::Flip { .. } => "flip",
         }
     }
 
@@ -58,8 +107,19 @@ impl Operation {
             Operation::Grayscale => filters::grayscale(img),
             Operation::Invert => filters::invert(img),
             Operation::Brightness { delta } => filters::brightness(img, delta),
+            Operation::Contrast { amount } => filters::contrast(img, amount),
+            Operation::Saturation { amount } => filters::saturation(img, amount),
+            Operation::HueRotate { degrees } => filters::hue_rotate(img, degrees),
             Operation::Blur { sigma } => filters::blur(img, sigma),
+            Operation::Sharpen { amount } => filters::sharpen(img, amount),
             Operation::Sepia => filters::sepia(img),
+            Operation::Emboss => filters::emboss(img),
+            Operation::Pixelate { block_size } => filters::pixelate(img, block_size),
+            Operation::Vignette { strength } => filters::vignette(img, strength),
+            Operation::Threshold { level } => filters::threshold(img, level),
+            Operation::Posterize { levels } => filters::posterize(img, levels),
+            Operation::Rotate { degrees } => filters::rotate(img, degrees),
+            Operation::Flip { axis } => filters::flip(img, axis),
         }
     }
 }

@@ -27,32 +27,39 @@ pub fn flood_fill(
         return out;
     }
 
+    // Marking pixels as visited when they are *pushed* (not popped) keeps
+    // each pixel on the stack at most once, which bounds memory and avoids
+    // redundant pops on large fills.
     let mut visited = vec![false; (width * height) as usize];
     let mut stack = vec![start];
+    visited[(start.1 * width + start.0) as usize] = true;
 
     while let Some((x, y)) = stack.pop() {
-        let idx = (y * width + x) as usize;
-        if visited[idx] {
-            continue;
-        }
         if color_distance_percent(*out.get_pixel(x, y), target_color) > tolerance {
             continue;
         }
 
-        visited[idx] = true;
         out.put_pixel(x, y, fill_color);
 
+        let mut push = |nx: u32, ny: u32, stack: &mut Vec<(u32, u32)>| {
+            let idx = (ny * width + nx) as usize;
+            if !visited[idx] {
+                visited[idx] = true;
+                stack.push((nx, ny));
+            }
+        };
+
         if x + 1 < width {
-            stack.push((x + 1, y));
+            push(x + 1, y, &mut stack);
         }
         if x > 0 {
-            stack.push((x - 1, y));
+            push(x - 1, y, &mut stack);
         }
         if y + 1 < height {
-            stack.push((x, y + 1));
+            push(x, y + 1, &mut stack);
         }
         if y > 0 {
-            stack.push((x, y - 1));
+            push(x, y - 1, &mut stack);
         }
     }
 
